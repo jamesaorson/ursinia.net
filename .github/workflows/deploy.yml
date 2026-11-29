@@ -35,7 +35,8 @@ jobs:
       - name: Install - guile
         run: |
           sudo apt-get install -y \
-            guile-3.0
+            guile-3.0 \
+            sqlite3
       - name: Pin source mtimes for Guile compile cache
         run: |
           find scripts templates -name '*.scm' -exec touch -d @0 {} +
