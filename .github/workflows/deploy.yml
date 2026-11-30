@@ -32,12 +32,11 @@ jobs:
         with:
           repository: jamesaorson/ursinia
           ref: ${{ env.REF }}
-      - name: Install - guile, rsync, sqlite3
+      - name: Install - guile, rsync
         run: |
           sudo apt-get install -y \
             guile-3.0 \
-            rsync \
-            sqlite3
+            rsync
       - name: Pin source mtimes for Guile compile cache
         run: |
           find scripts templates -name '*.scm' -exec touch -d @0 {} +
@@ -46,32 +45,6 @@ jobs:
         with:
           path: ~/.cache/guile
           key: guile-ccache-${{ runner.os }}-${{ hashFiles('scripts/**/*.scm', 'templates/**/*.scm') }}
-      # The GSB database is restored only on an exact hash of everything it is
-      # made from, then touched: a fresh checkout makes its sources look newer.
-      # The GSB pages may come from an older deploy: each book page records a
-      # hash of what it was made from, and gsb-site re-renders only the books
-      # that changed. Same caches as ursinia's CI.
-      - name: Cache - GSB database
-        id: gsb-db-cache
-        uses: actions/cache@v6
-        with:
-          path: build/gsb/gsb.sqlite
-          key: gsb-db-${{ runner.os }}-${{ hashFiles('gsb/**', 'scripts/**', 'Makefile') }}
-      - name: Cache - GSB pages
-        uses: actions/cache@v6
-        with:
-          path: |
-            wwwroot/bible/versions/gsb
-            !wwwroot/bible/versions/gsb/data/gsb.sqlite
-            !wwwroot/bible/versions/gsb/data/gsb.sqlite.gz
-          key: gsb-site-${{ runner.os }}-${{ hashFiles('gsb/**', 'scripts/**', 'assets/bible/gsb/*.css', 'assets/bible/gsb/*.js', 'templates/**', 'Makefile') }}
-          restore-keys: |
-            gsb-site-${{ runner.os }}-
-      - name: Mark a restored database current
-        run: |
-          if [[ "${{ steps.gsb-db-cache.outputs.cache-hit }}" == "true" ]]; then
-            touch build/gsb/gsb.sqlite
-          fi
       # Compile every library module once, so the parallel jobs of make -j
       # find them compiled instead of each compiling them again.
       - name: Compile Scheme modules
@@ -80,8 +53,6 @@ jobs:
             module=$(echo "${f%.scm}" | tr / ' ')
             guile -L . -c "(use-modules (${module}))"
           done
-      # No -B: the checkout has no build output, so everything else is built
-      # anyway, and -B would throw away the restored database.
       - name: Render
         run: |
           make -j render
