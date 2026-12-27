@@ -17,5 +17,8 @@
     "concurrently": "^10.0.7",
     "markdownlint-cli": "^0.50.1",
     "prettier": "^3.8.1"
+  },
+  "overrides": {
+    "katex": "^0.18.2"
   }
 }
